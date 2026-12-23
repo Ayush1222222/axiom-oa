@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: axiom-oa
+    runtime: docker
+    plan: free
+    region: singapore
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"

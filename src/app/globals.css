@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #05070e;
+  --glass-bg: rgba(14, 19, 34, 0.56);
+  --glass-bg-hover: rgba(22, 30, 52, 0.68);
+  --glass-border: rgba(255, 255, 255, 0.085);
+  --glass-specular: rgba(255, 255, 255, 0.16);
+  --accent-ice: #67d4f1;
+  --accent-gold: #f4c95d;
+  --accent-emerald: #4ade80;
+  --accent-rose: #fb7185;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-obsidian);
+  color: #eef2ff;
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+}
+
+.font-serif-accent {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+}
+
+.font-mono {
+  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Liquid Glass Canvas with subtle ambient atmospheric light */
+.liquid-canvas {
+  background-color: #05070e;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% -5%, rgba(103, 212, 241, 0.13), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 88% 0%, rgba(244, 201, 93, 0.09), transparent 58%),
+    radial-gradient(ellipse 50% 50% at 50% 105%, rgba(56, 189, 248, 0.07), transparent 65%);
+  background-attachment: fixed;
+}
+
+/* Frosted Liquid Glass Surface */
+.glass-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(22, 29, 50, 0.58) 0%,
+    rgba(11, 16, 30, 0.72) 100%
+  );
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-specular),
+    0 20px 50px -20px rgba(0, 0, 0, 0.75);
+}
+
+.studio-card {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 27, 46, 0.56) 0%,
+    rgba(10, 15, 28, 0.7) 100%
+  );
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 16px 40px -18px rgba(0, 0, 0, 0.7);
+  transition: border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-card:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.glass-pill {
+  background: rgba(15, 21, 38, 0.62);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 12px 32px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* Hide scrollbars on horizontal company ribbon */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
