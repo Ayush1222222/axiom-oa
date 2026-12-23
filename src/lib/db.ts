@@ -5,7 +5,10 @@ import { DatabaseSync } from "node:sqlite";
 import { SEED_EVENTS, SEED_MCQS, SEED_QUESTIONS } from "./seed-data";
 import type { CalendarEvent, Mcq, Question, Submission } from "./types";
 
-const DATA_DIR = process.env.AXIOM_DATA_DIR || path.join(process.cwd(), "data");
+const BUNDLED_DB = path.join(process.cwd(), "data", "axiom-oa.db");
+const DATA_DIR =
+  process.env.AXIOM_DATA_DIR ||
+  (process.env.VERCEL ? "/tmp/axiom-oa-data" : path.join(process.cwd(), "data"));
 const DB_PATH = path.join(DATA_DIR, "axiom-oa.db");
 
 let dbInstance: DatabaseSync | null = null;
@@ -15,6 +18,9 @@ export function getDb(): DatabaseSync {
 
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(DB_PATH) && fs.existsSync(BUNDLED_DB) && DB_PATH !== BUNDLED_DB) {
+    fs.copyFileSync(BUNDLED_DB, DB_PATH);
   }
 
   const db = new DatabaseSync(DB_PATH);
