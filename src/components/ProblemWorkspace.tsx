@@ -145,9 +145,10 @@ export function ProblemWorkspace({
   };
 
   return (
-    <div className="flex h-[calc(100vh-64px)] flex-col overflow-hidden">
+    <div className="fluid-enter flex h-[calc(100vh-76px)] flex-col overflow-hidden px-2 pb-2 sm:px-4">
+      <div className="glass-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl">
       {/* Top Sub-bar */}
-      <div className="flex items-center justify-between border-b border-[#58C4DD]/15 bg-[#080D1B] px-4 py-2.5">
+      <div className="flex items-center justify-between border-b border-white/[0.08] bg-white/[0.02] px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/"
@@ -185,7 +186,7 @@ export function ProblemWorkspace({
       {/* Split Workspace */}
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-12">
         {/* LEFT PANE: Statement / Manim Video / Solution / Submissions */}
-        <div className="flex min-h-0 flex-col border-b border-[#58C4DD]/15 bg-[#070B17] lg:col-span-5 lg:border-b-0 lg:border-r">
+        <div className="protected-surface flex min-h-0 flex-col border-b border-white/[0.08] bg-black/20 lg:col-span-5 lg:border-b-0 lg:border-r">
           {/* Tabs */}
           <div className="flex items-center gap-1 border-b border-white/10 bg-[#0B1120] px-3 py-2">
             {(
@@ -638,6 +639,7 @@ export function ProblemWorkspace({
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

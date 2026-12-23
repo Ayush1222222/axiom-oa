@@ -103,6 +103,35 @@ body {
   scrollbar-width: none;
 }
 
+/* Anti-copy & anti-print protection for question surfaces */
+.protected-surface {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media print {
+  body {
+    display: none !important;
+  }
+}
+
+/* Smooth fluid entrance animation */
+@keyframes floatUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fluid-enter {
+  animation: floatUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Sleek scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

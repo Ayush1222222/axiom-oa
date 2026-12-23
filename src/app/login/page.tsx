@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   LockOutlined,
@@ -9,10 +9,13 @@ import {
   UserOutlined,
   ArrowRightOutlined,
   SafetyCertificateOutlined,
+  WarningOutlined,
 } from "@ant-design/icons";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const securityLogout = searchParams.get("reason") === "security";
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -85,6 +88,16 @@ export default function LoginPage() {
           ))}
         </div>
 
+        {securityLogout && (
+          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-200">
+            <WarningOutlined className="mt-0.5 shrink-0 text-amber-400" />
+            <span>
+              You were signed out because screenshot, copy, or DevTools activity was detected on a
+              protected question.
+            </span>
+          </div>
+        )}
+
         {error && (
           <div className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
             {error}
@@ -154,5 +167,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

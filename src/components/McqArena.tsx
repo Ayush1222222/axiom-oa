@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Bookmark,
-  CheckCircle2,
-  HelpCircle,
-  PlusCircle,
-  RotateCcw,
-  XCircle,
-} from "lucide-react";
+  CheckCircleFilled,
+  CloseCircleFilled,
+  PlusOutlined,
+  ReloadOutlined,
+  StarFilled,
+  StarOutlined,
+} from "@ant-design/icons";
+import { CompanyLogo } from "./CompanyLogo";
 import type { Mcq } from "@/lib/types";
 
 export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
@@ -50,56 +51,60 @@ export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
   };
 
   return (
-    <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="fluid-enter protected-surface mx-auto max-w-[1100px] px-4 pt-8 pb-16 sm:px-6">
+      {/* Clean Editorial Header */}
+      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#58C4DD]/25 bg-[#58C4DD]/10 px-3 py-1 text-xs font-medium text-[#58C4DD]">
-            <HelpCircle className="h-3.5 w-3.5" />
-            CS Core & OA Rapid-Fire MCQs
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            MCQ Arena,{" "}
+            <span className="font-serif-accent text-4xl font-normal italic text-[#67D4F1] sm:text-5xl">
+              rapid fire.
+            </span>
+          </h1>
+          <div className="mt-2.5 flex items-center gap-4 text-xs text-slate-400">
+            <span>
+              <strong className="font-mono text-white">{mcqs.length}</strong> OA questions
+            </span>
+            <span className="text-slate-700">/</span>
+            <span>
+              Score:{" "}
+              <strong className="font-mono text-emerald-400">
+                {stats.correct}/{stats.attempted}
+              </strong>
+            </span>
           </div>
-          <h1 className="mt-3 font-display text-3xl font-bold text-white">MCQ Arena</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Practice real OS, CN, OOP, and DSA theory MCQs from your placement OAs — add new ones
-            anytime as you take tests.
-          </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="studio-card rounded-xl px-4 py-2 text-right">
-            <div className="text-[10px] uppercase tracking-wider text-slate-400">Session Score</div>
-            <div className="font-mono text-sm font-bold text-[#52D681]">
-              {stats.correct} / {stats.attempted}
-            </div>
-          </div>
+        <div className="flex items-center gap-2.5">
           {stats.attempted > 0 && (
             <button
               onClick={() => setAnswers({})}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-medium text-slate-300 hover:bg-white/10"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:text-white"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <ReloadOutlined />
               Reset
             </button>
           )}
           <Link
             href="/admin?tab=mcq"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F5C451]/40 bg-[#F5C451]/15 px-4 py-2.5 text-xs font-semibold text-[#F5C451] hover:bg-[#F5C451]/25"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/16"
           >
-            <PlusCircle className="h-4 w-4" />
+            <PlusOutlined />
             Add MCQ
           </Link>
         </div>
       </div>
 
-      {/* Topic Pills */}
-      <div className="mb-6 flex flex-wrap gap-2">
+      {/* Topic Filter Strip */}
+      <div className="mb-6 flex flex-wrap gap-1.5">
         {topics.map((t) => (
           <button
             key={t}
             onClick={() => setTopic(t)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-medium transition ${
               topic === t
-                ? "bg-[#58C4DD]/20 text-[#58C4DD] ring-1 ring-[#58C4DD]/40"
-                : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-white"
+                ? "bg-white/14 text-white ring-1 ring-white/20"
+                : "bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200"
             }`}
           >
             {t}
@@ -107,61 +112,59 @@ export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
         ))}
       </div>
 
-      {/* MCQ Cards */}
-      <div className="space-y-5">
+      {/* Unified Glass Sheet */}
+      <div className="glass-panel divide-y divide-white/[0.06] overflow-hidden rounded-3xl">
         {filtered.map((mcq, qIdx) => {
           const picked = answers[mcq.id];
           const isAnswered = picked !== undefined;
           const isRight = picked === mcq.correctIndex;
 
           return (
-            <div key={mcq.id} className="studio-card rounded-2xl p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-mono text-slate-500">#{qIdx + 1}</span>
-                  <span className="rounded-md bg-[#58C4DD]/15 px-2.5 py-0.5 font-semibold text-[#58C4DD]">
-                    {mcq.topic}
-                  </span>
-                  <span className="rounded-md bg-white/[0.06] px-2.5 py-0.5 text-slate-300">
-                    {mcq.company}
-                  </span>
-                  <span className="font-mono text-slate-500">{mcq.dateAsked}</span>
+            <div key={mcq.id} className="p-6 sm:p-7">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2.5 text-xs">
+                  <CompanyLogo company={mcq.company} color="#67D4F1" size="sm" />
+                  <span className="font-medium text-slate-200">{mcq.company}</span>
+                  <span className="text-slate-700">·</span>
+                  <span className="text-[#67D4F1]">{mcq.topic}</span>
+                  <span className="text-slate-700">·</span>
+                  <span className="font-mono text-[11px] text-slate-500">#{qIdx + 1}</span>
                 </div>
                 <button
                   onClick={() => toggleBookmark(mcq)}
-                  className={`rounded-lg border p-1.5 transition ${
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
                     mcq.isBookmarked
-                      ? "border-[#F5C451]/40 bg-[#F5C451]/15 text-[#F5C451]"
-                      : "border-white/10 text-slate-400 hover:text-white"
+                      ? "text-[#F4C95D]"
+                      : "text-slate-500 hover:bg-white/[0.06] hover:text-slate-200"
                   }`}
                 >
-                  <Bookmark className={`h-4 w-4 ${mcq.isBookmarked ? "fill-current" : ""}`} />
+                  {mcq.isBookmarked ? <StarFilled /> : <StarOutlined />}
                 </button>
               </div>
 
-              <h2 className="mt-3 font-display text-base font-semibold leading-snug text-white sm:text-lg">
+              <h2 className="mt-4 font-display text-base font-medium leading-relaxed text-white sm:text-[17px]">
                 {mcq.question}
               </h2>
 
               {mcq.codeSnippet && (
-                <pre className="mt-3 overflow-x-auto rounded-xl border border-white/10 bg-[#060913] p-4 font-mono text-xs text-[#58C4DD]">
+                <pre className="mt-3.5 overflow-x-auto rounded-2xl border border-white/10 bg-black/40 p-4 font-mono text-xs text-[#67D4F1]">
                   {mcq.codeSnippet}
                 </pre>
               )}
 
-              <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
                 {mcq.options.map((opt, idx) => {
                   const chosen = picked === idx;
                   const correct = idx === mcq.correctIndex;
                   let style =
-                    "border-white/10 bg-[#060913]/80 text-slate-200 hover:border-[#58C4DD]/40 hover:bg-[#58C4DD]/5";
+                    "border-white/10 bg-white/[0.025] text-slate-200 hover:border-white/20 hover:bg-white/[0.06]";
                   if (isAnswered) {
                     if (correct) {
-                      style = "border-[#52D681]/60 bg-[#52D681]/15 text-[#52D681]";
+                      style = "border-emerald-400/50 bg-emerald-400/12 text-emerald-300";
                     } else if (chosen && !correct) {
-                      style = "border-[#F06464]/60 bg-[#F06464]/15 text-[#F06464]";
+                      style = "border-rose-400/50 bg-rose-400/12 text-rose-300";
                     } else {
-                      style = "border-white/5 bg-[#060913]/40 text-slate-500";
+                      style = "border-white/5 bg-transparent text-slate-500";
                     }
                   }
 
@@ -170,16 +173,14 @@ export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
                       key={idx}
                       disabled={isAnswered}
                       onClick={() => setAnswers((prev) => ({ ...prev, [mcq.id]: idx }))}
-                      className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition ${style}`}
+                      className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm transition ${style}`}
                     >
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-current/30 font-mono text-xs font-bold">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-current/25 font-mono text-xs font-semibold">
                         {String.fromCharCode(65 + idx)}
                       </span>
                       <span className="flex-1">{opt}</span>
-                      {isAnswered && correct && <CheckCircle2 className="h-4 w-4 shrink-0" />}
-                      {isAnswered && chosen && !correct && (
-                        <XCircle className="h-4 w-4 shrink-0" />
-                      )}
+                      {isAnswered && correct && <CheckCircleFilled className="shrink-0" />}
+                      {isAnswered && chosen && !correct && <CloseCircleFilled className="shrink-0" />}
                     </button>
                   );
                 })}
@@ -187,13 +188,13 @@ export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
 
               {isAnswered && (
                 <div
-                  className={`mt-4 rounded-xl border p-4 text-xs leading-relaxed ${
+                  className={`mt-4 rounded-2xl border px-4 py-3 text-xs leading-relaxed ${
                     isRight
-                      ? "border-[#52D681]/30 bg-[#52D681]/[0.06] text-slate-200"
-                      : "border-[#F5C451]/30 bg-[#F5C451]/[0.06] text-slate-200"
+                      ? "border-emerald-400/25 bg-emerald-400/[0.06] text-slate-200"
+                      : "border-[#F4C95D]/25 bg-[#F4C95D]/[0.06] text-slate-200"
                   }`}
                 >
-                  <span className="font-display font-bold text-[#F5C451]">Explanation: </span>
+                  <strong className="text-[#F4C95D]">Explanation: </strong>
                   {mcq.explanation}
                 </div>
               )}

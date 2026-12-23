@@ -3,9 +3,14 @@ import { getDb, mapQuestionRow } from "@/lib/db";
 import { executeAgainstTests } from "@/lib/executor";
 import type { Language, TestCase } from "@/lib/types";
 
+const ALLOWED_LANGS = new Set<Language>(["cpp", "python", "java", "javascript"]);
+
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body) {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
     const { questionId, language, code, mode, customInput } = body as {
       questionId: number;
       language: Language;
@@ -14,8 +19,14 @@ export async function POST(req: NextRequest) {
       customInput?: string;
     };
 
-    if (!code || !language) {
-      return NextResponse.json({ error: "Language and code are required" }, { status: 400 });
+    if (!code || typeof code !== "string" || code.length > 65536) {
+      return NextResponse.json({ error: "Code is required (max 64KB)" }, { status: 400 });
+    }
+    if (!ALLOWED_LANGS.has(language)) {
+      return NextResponse.json({ error: "Unsupported language" }, { status: 400 });
+    }
+    if (!Number.isInteger(questionId) || questionId <= 0) {
+      return NextResponse.json({ error: "Invalid questionId" }, { status: 400 });
     }
 
     const db = getDb();

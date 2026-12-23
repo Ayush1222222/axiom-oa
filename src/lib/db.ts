@@ -114,6 +114,16 @@ function initSchema(db: DatabaseSync) {
       created_at TEXT NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS security_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER,
+      email TEXT,
+      event_type TEXT NOT NULL,
+      path TEXT NOT NULL,
+      user_agent TEXT,
+      created_at TEXT NOT NULL
+    );
   `);
 }
 

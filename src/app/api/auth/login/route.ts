@@ -3,7 +3,26 @@ import { getDb } from "@/lib/db";
 import { createSession, SESSION_COOKIE, verifyPassword } from "@/lib/auth";
 import { jsonError } from "@/lib/api-helpers";
 
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const rec = loginAttempts.get(ip);
+  if (!rec || now > rec.resetAt) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + 5 * 60 * 1000 });
+    return true;
+  }
+  if (rec.count >= 12) return false;
+  rec.count++;
+  return true;
+}
+
 export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (!checkRateLimit(ip)) {
+    return jsonError("Too many login attempts. Please wait a few minutes.", 429);
+  }
+
   const body = await req.json().catch(() => null);
   const email = String(body?.email || "").trim().toLowerCase();
   const password = String(body?.password || "");
@@ -22,6 +41,8 @@ export async function POST(req: NextRequest) {
   }
 
   const { token, expiresAt } = createSession(Number(row.id));
+  const isHttps = req.headers.get("x-forwarded-proto") === "https";
+
   const res = NextResponse.json({
     user: {
       id: Number(row.id),
@@ -35,6 +56,7 @@ export async function POST(req: NextRequest) {
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
+    secure: isHttps,
     path: "/",
     expires: new Date(expiresAt),
   });

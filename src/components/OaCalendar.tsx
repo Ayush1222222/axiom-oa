@@ -3,20 +3,19 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  CalendarDays,
-  Clock,
-  Laptop,
-  PlusCircle,
-  Trash2,
-} from "lucide-react";
+  ClockCircleOutlined,
+  DeleteOutlined,
+  LaptopOutlined,
+  PlusOutlined,
+} from "@ant-design/icons";
 import { CompanyLogo } from "./CompanyLogo";
 import type { CalendarEvent, EventStatus } from "@/lib/types";
 
 const STATUS_STYLES: Record<EventStatus, string> = {
-  Upcoming: "border-[#58C4DD]/40 bg-[#58C4DD]/15 text-[#58C4DD]",
-  Shortlisted: "border-[#F5C451]/45 bg-[#F5C451]/15 text-[#F5C451]",
-  Completed: "border-[#52D681]/40 bg-[#52D681]/15 text-[#52D681]",
-  Missed: "border-[#F06464]/40 bg-[#F06464]/15 text-[#F06464]",
+  Upcoming: "border-[#67D4F1]/35 bg-[#67D4F1]/12 text-[#67D4F1]",
+  Shortlisted: "border-[#F4C95D]/40 bg-[#F4C95D]/12 text-[#F4C95D]",
+  Completed: "border-emerald-400/35 bg-emerald-400/12 text-emerald-300",
+  Missed: "border-rose-400/35 bg-rose-400/12 text-rose-300",
 };
 
 export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }) {
@@ -52,61 +51,50 @@ export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }
   );
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="fluid-enter mx-auto max-w-[1180px] px-4 pt-8 pb-16 sm:px-6">
+      {/* Clean Editorial Header */}
+      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#58C4DD]/25 bg-[#58C4DD]/10 px-3 py-1 text-xs font-medium text-[#58C4DD]">
-            <CalendarDays className="h-3.5 w-3.5" />
-            Placement OA & Interview Tracker
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            OA & Interview{" "}
+            <span className="font-serif-accent text-4xl font-normal italic text-[#F4C95D] sm:text-5xl">
+              schedule.
+            </span>
+          </h1>
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+            <span>
+              <strong className="font-mono text-[#67D4F1]">{counts.upcoming}</strong> upcoming
+            </span>
+            <span className="text-slate-700">/</span>
+            <span>
+              <strong className="font-mono text-[#F4C95D]">{counts.shortlisted}</strong> shortlisted
+            </span>
+            <span className="text-slate-700">/</span>
+            <span>
+              <strong className="font-mono text-emerald-400">{counts.completed}</strong> completed
+            </span>
           </div>
-          <h1 className="mt-3 font-display text-3xl font-bold text-white">OA Calendar</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Track upcoming online assessments, technical rounds, platforms, and prep notes in one
-            place.
-          </p>
         </div>
 
         <Link
           href="/admin?tab=calendar"
-          className="inline-flex items-center gap-2 rounded-xl border border-[#F5C451]/40 bg-[#F5C451]/15 px-4 py-2.5 text-sm font-semibold text-[#F5C451] transition hover:bg-[#F5C451]/25"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/16"
         >
-          <PlusCircle className="h-4 w-4" />
-          Schedule OA / Interview
+          <PlusOutlined />
+          Schedule OA
         </Link>
       </div>
 
-      {/* Summary Cards */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <div className="studio-card rounded-2xl p-5">
-          <div className="text-xs uppercase tracking-wider text-slate-400">Upcoming OAs</div>
-          <div className="mt-2 font-display text-3xl font-bold text-[#58C4DD]">
-            {counts.upcoming}
-          </div>
-        </div>
-        <div className="studio-card rounded-2xl p-5">
-          <div className="text-xs uppercase tracking-wider text-slate-400">Shortlisted</div>
-          <div className="mt-2 font-display text-3xl font-bold text-[#F5C451]">
-            {counts.shortlisted}
-          </div>
-        </div>
-        <div className="studio-card rounded-2xl p-5">
-          <div className="text-xs uppercase tracking-wider text-slate-400">Completed</div>
-          <div className="mt-2 font-display text-3xl font-bold text-[#52D681]">
-            {counts.completed}
-          </div>
-        </div>
-      </div>
-
       {/* Filter Bar */}
-      <div className="mb-6 flex flex-wrap items-center gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-1.5">
         {["All", "Upcoming", "Shortlisted", "Completed", "Missed"].map((s) => (
           <button
             key={s}
             onClick={() => setFilterStatus(s)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-medium transition ${
               filterStatus === s
-                ? "bg-[#58C4DD]/20 text-[#58C4DD] ring-1 ring-[#58C4DD]/40"
-                : "bg-white/[0.04] text-slate-400 hover:bg-white/[0.08] hover:text-white"
+                ? "bg-white/14 text-white ring-1 ring-white/20"
+                : "bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200"
             }`}
           >
             {s}
@@ -114,11 +102,11 @@ export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }
         ))}
       </div>
 
-      {/* Event Timeline Cards */}
-      <div className="space-y-3.5">
+      {/* Unified Glass Timeline Sheet */}
+      <div className="glass-panel divide-y divide-white/[0.06] overflow-hidden rounded-3xl">
         {filtered.length === 0 ? (
-          <div className="studio-card rounded-2xl p-12 text-center text-sm text-slate-400">
-            No events matching this filter.
+          <div className="p-14 text-center text-sm text-slate-400">
+            No scheduled rounds matching this filter.
           </div>
         ) : (
           filtered.map((ev) => {
@@ -131,51 +119,55 @@ export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }
             return (
               <div
                 key={ev.id}
-                className="studio-card flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-4 px-5 py-4.5 transition-colors hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between sm:px-6"
               >
                 <div className="flex items-start gap-4">
-                  {/* Date Badge */}
-                  <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-[#58C4DD]/25 bg-[#060913]">
-                    <span className="font-mono text-[10px] font-bold uppercase text-[#58C4DD]">
+                  {/* Date Pill */}
+                  <div className="flex h-13 w-13 shrink-0 flex-col items-center justify-center rounded-2xl border border-white/10 bg-black/30">
+                    <span className="font-mono text-[10px] font-semibold uppercase text-[#67D4F1]">
                       {monthShort}
                     </span>
-                    <span className="font-display text-xl font-bold text-white">{dayNum}</span>
+                    <span className="font-display text-lg font-bold leading-tight text-white">
+                      {dayNum}
+                    </span>
                   </div>
 
                   <div>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <CompanyLogo company={ev.company} color={ev.companyColor} size="sm" />
-                      <h2 className="font-display text-lg font-bold text-white">{ev.company}</h2>
-                      <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] text-slate-200">
+                      <h2 className="font-display text-base font-semibold text-white">
+                        {ev.company}
+                      </h2>
+                      <span className="rounded-md bg-white/[0.06] px-2 py-0.5 font-mono text-[11px] text-slate-300">
                         {ev.roundType}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-sm text-slate-300">{ev.role}</p>
+                    <p className="mt-0.5 text-xs text-slate-300">{ev.role}</p>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-xs text-slate-400">
+                    <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-[11px] text-slate-400">
                       <span className="inline-flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 text-[#F5C451]" />
-                        {ev.eventTime} ({ev.durationMins} mins)
+                        <ClockCircleOutlined className="text-[#F4C95D]" />
+                        {ev.eventTime} · {ev.durationMins}m
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Laptop className="h-3.5 w-3.5 text-[#58C4DD]" />
+                        <LaptopOutlined className="text-[#67D4F1]" />
                         {ev.platform}
                       </span>
                     </div>
 
                     {ev.notes && (
-                      <p className="mt-2.5 max-w-2xl text-xs leading-relaxed text-slate-400">
+                      <p className="mt-2 max-w-2xl text-xs leading-relaxed text-slate-400">
                         {ev.notes}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 self-end sm:self-center">
+                <div className="flex items-center gap-2 self-end sm:self-center">
                   <select
                     value={ev.status}
                     onChange={(e) => updateStatus(ev.id, e.target.value as EventStatus)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold outline-none ${
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none ${
                       STATUS_STYLES[ev.status]
                     }`}
                   >
@@ -190,9 +182,9 @@ export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }
                   <button
                     onClick={() => deleteEvent(ev.id)}
                     title="Delete event"
-                    className="rounded-lg border border-white/10 p-2 text-slate-500 transition hover:border-[#F06464]/40 hover:bg-[#F06464]/10 hover:text-[#F06464]"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 text-slate-500 transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-300"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <DeleteOutlined />
                   </button>
                 </div>
               </div>

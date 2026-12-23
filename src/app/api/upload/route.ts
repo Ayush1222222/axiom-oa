@@ -14,6 +14,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No video file provided" }, { status: 400 });
     }
 
+    if (file.size > 100 * 1024 * 1024) {
+      return NextResponse.json({ error: "Video file exceeds 100MB limit" }, { status: 413 });
+    }
+
     const ext = path.extname(file.name).toLowerCase() || ".mp4";
     if (![".mp4", ".webm", ".mov"].includes(ext)) {
       return NextResponse.json(

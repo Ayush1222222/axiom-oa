@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
+import { ContentGuard } from "@/components/ContentGuard";
 import { getCurrentUser } from "@/lib/auth";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -40,6 +41,7 @@ export default async function RootLayout({
       className={`${jakarta.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} dark`}
     >
       <body className="liquid-canvas text-slate-100 antialiased selection:bg-[#67D4F1]/25 selection:text-white">
+        <ContentGuard user={user} />
         <Navbar user={user} />
         <main className="min-h-[calc(100vh-76px)]">{children}</main>
       </body>

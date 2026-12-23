@@ -41,7 +41,20 @@ export async function PATCH(
     return NextResponse.json({ error: "Question not found" }, { status: 404 });
   }
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body) return jsonError("Invalid JSON body", 400);
+
+  const isAdminFieldUpdate =
+    body.videoType !== undefined ||
+    body.videoUrl !== undefined ||
+    body.videoChapters !== undefined ||
+    body.solutionNotes !== undefined;
+
+  if (isAdminFieldUpdate) {
+    const auth = await requireAuth();
+    if (auth.error) return auth.error;
+  }
+
   const updates: string[] = [];
   const values: (string | number | null)[] = [];
 
