@@ -9,6 +9,7 @@ import {
   KeyOutlined,
   LockOutlined,
   MailOutlined,
+  MobileOutlined,
   SafetyCertificateOutlined,
   UserOutlined,
   WarningOutlined,
@@ -19,10 +20,11 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const securityLogout = searchParams.get("reason") === "security";
 
-  const [authTab, setAuthTab] = useState<"otp" | "password">("otp");
+  const [authTab, setAuthTab] = useState<"otp" | "totp" | "password">("otp");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
 
   // OTP state
   const [otpStep, setOtpStep] = useState<"email" | "verify">("email");
@@ -133,6 +135,30 @@ function LoginForm() {
     }
   };
 
+  const handleTotpLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/totp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code: totpCode }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Invalid authenticator code");
+        return;
+      }
+      router.push("/");
+      router.refresh();
+    } catch {
+      setError("Unable to reach server.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -175,14 +201,14 @@ function LoginForm() {
         </div>
 
         {/* Auth Mode Toggle */}
-        <div className="mb-6 grid grid-cols-2 rounded-2xl border border-white/10 bg-black/30 p-1">
+        <div className="mb-6 grid grid-cols-3 rounded-2xl border border-white/10 bg-black/30 p-1">
           <button
             type="button"
             onClick={() => {
               setAuthTab("otp");
               setError(null);
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-all ${
+            className={`flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-semibold transition-all ${
               authTab === "otp"
                 ? "bg-white/12 text-white shadow-sm"
                 : "text-slate-400 hover:text-slate-200"
@@ -194,10 +220,25 @@ function LoginForm() {
           <button
             type="button"
             onClick={() => {
+              setAuthTab("totp");
+              setError(null);
+            }}
+            className={`flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-semibold transition-all ${
+              authTab === "totp"
+                ? "bg-white/12 text-white shadow-sm"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <MobileOutlined />
+            TOTP App
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setAuthTab("password");
               setError(null);
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-all ${
+            className={`flex items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-semibold transition-all ${
               authTab === "password"
                 ? "bg-white/12 text-white shadow-sm"
                 : "text-slate-400 hover:text-slate-200"
@@ -234,7 +275,7 @@ function LoginForm() {
         {demoCode && (
           <div className="mb-4 rounded-xl border border-[#F4C95D]/35 bg-[#F4C95D]/10 px-3.5 py-2.5 text-center">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#F4C95D]">
-              Preview OTP (Set RESEND_API_KEY for live email)
+              Preview OTP (Set SMTP_USER &amp; SMTP_PASS for live email)
             </div>
             <div className="mt-1 font-mono text-xl font-bold tracking-[0.3em] text-white">
               {demoCode}
@@ -338,7 +379,52 @@ function LoginForm() {
           </form>
         )}
 
-        {/* TAB 2: PASSWORD */}
+        {/* TAB 2: AUTHENTICATOR TOTP (RFC 6238) */}
+        {authTab === "totp" && (
+          <form onSubmit={handleTotpLogin} className="space-y-4">
+            <div className="relative">
+              <MailOutlined className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Account email"
+                className="w-full rounded-xl border border-white/10 bg-black/35 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition focus:border-[#67D4F1]/60"
+              />
+            </div>
+
+            <div className="relative">
+              <MobileOutlined className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                maxLength={6}
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="6-digit Authenticator code"
+                className="w-full rounded-xl border border-white/10 bg-black/35 py-2.5 pl-10 pr-4 font-mono text-sm tracking-[0.25em] text-white placeholder-slate-500 outline-none transition focus:border-[#67D4F1]/60"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#67D4F1] to-[#F4C95D] py-2.5 text-sm font-semibold text-[#05070E] transition hover:brightness-110 disabled:opacity-50"
+            >
+              {loading ? "Verifying..." : "Verify TOTP & Sign In"}
+              <ArrowRightOutlined />
+            </button>
+
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              Works 100% offline with Google Authenticator, Microsoft Authenticator, Bitwarden, or
+              Authy (RFC 6238).
+            </p>
+          </form>
+        )}
+
+        {/* TAB 3: PASSWORD */}
         {authTab === "password" && (
           <form onSubmit={handlePasswordLogin} className="space-y-4">
             <div className="relative">

@@ -142,6 +142,16 @@ function initSchema(db: DatabaseSync) {
       created_at TEXT NOT NULL
     );
   `);
+
+  // Safe migration for TOTP Authenticator columns on existing DBs
+  const userCols = db.prepare("PRAGMA table_info(users)").all() as { name: string }[];
+  const colNames = new Set(userCols.map((c) => c.name));
+  if (!colNames.has("totp_secret")) {
+    db.exec("ALTER TABLE users ADD COLUMN totp_secret TEXT");
+  }
+  if (!colNames.has("totp_enabled")) {
+    db.exec("ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0");
+  }
 }
 
 function seedIfEmpty(db: DatabaseSync) {

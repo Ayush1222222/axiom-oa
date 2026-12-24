@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
+import nodemailer from "nodemailer";
 
 export interface SendOtpResult {
   sentViaEmail: boolean;
-  provider: "resend" | "demo";
+  provider: "smtp" | "resend" | "demo";
   demoCode?: string;
 }
 
@@ -25,47 +26,83 @@ export function verifyOtpHash(email: string, code: string, expectedHash: string)
   return crypto.timingSafeEqual(computed, expected);
 }
 
+function buildOtpHtml(code: string): string {
+  return `
+    <div style="font-family: system-ui, -apple-system, sans-serif; background:#05070E; color:#EEF2FF; padding:32px; border-radius:16px; max-width:460px; margin:0 auto;">
+      <h2 style="margin:0 0 8px; color:#67D4F1;">AxiomOA Verification</h2>
+      <p style="color:#94A3B8; font-size:14px; line-height:1.6;">
+        Enter this 6-digit code to verify your sign-in. It expires in <strong>5 minutes</strong>.
+      </p>
+      <div style="margin:24px 0; padding:18px; background:#0F172A; border:1px solid rgba(103,212,241,0.35); border-radius:12px; text-align:center; font-family:ui-monospace,monospace; font-size:32px; letter-spacing:10px; color:#F4C95D; font-weight:700;">
+        ${code}
+      </div>
+      <p style="color:#64748B; font-size:12px; margin:0;">
+        Never share this code with anyone. If you did not request it, you can safely ignore this email.
+      </p>
+    </div>
+  `;
+}
+
 export async function sendOtpEmail(email: string, code: string): Promise<SendOtpResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.OTP_FROM_EMAIL || "AxiomOA Security <onboarding@resend.dev>";
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  const from =
+    process.env.OTP_FROM_EMAIL ||
+    (smtpUser ? `AxiomOA Security <${smtpUser}>` : "AxiomOA Security <onboarding@resend.dev>");
 
-  if (!apiKey) {
-    console.info(`[AxiomOA OTP] Email provider not configured. OTP for ${email}: ${code}`);
-    return { sentViaEmail: false, provider: "demo", demoCode: code };
-  }
+  // 1. Open-Source Nodemailer SMTP (Gmail App Password, Outlook, Zoho, Postal, Stalwart, Mailcow, etc.)
+  if (smtpUser && smtpPass) {
+    const host = process.env.SMTP_HOST || "smtp.gmail.com";
+    const port = Number(process.env.SMTP_PORT || 465);
+    const secure =
+      process.env.SMTP_SECURE !== undefined
+        ? process.env.SMTP_SECURE === "true"
+        : port === 465;
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure,
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+
+    await transporter.sendMail({
       from,
-      to: [email],
+      to: email,
       subject: `${code} is your AxiomOA verification code`,
-      html: `
-        <div style="font-family: system-ui, sans-serif; background:#05070E; color:#EEF2FF; padding:32px; border-radius:16px; max-width:460px;">
-          <h2 style="margin:0 0 8px; color:#67D4F1;">AxiomOA Verification</h2>
-          <p style="color:#94A3B8; font-size:14px; line-height:1.5;">
-            Enter this 6-digit code to verify your sign-in. It expires in <strong>5 minutes</strong>.
-          </p>
-          <div style="margin:24px 0; padding:16px; background:#0F172A; border:1px solid rgba(103,212,241,0.3); border-radius:12px; text-align:center; font-family:monospace; font-size:32px; letter-spacing:8px; color:#F4C95D; font-weight:700;">
-            ${code}
-          </div>
-          <p style="color:#64748B; font-size:12px;">
-            If you did not request this code, you can safely ignore this email.
-          </p>
-        </div>
-      `,
-    }),
-    signal: AbortSignal.timeout(10000),
-  });
+      text: `Your AxiomOA verification code is ${code}. It expires in 5 minutes.`,
+      html: buildOtpHtml(code),
+    });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(`Email delivery failed (${res.status}): ${errText.slice(0, 120)}`);
+    return { sentViaEmail: true, provider: "smtp" };
   }
 
-  return { sentViaEmail: true, provider: "resend" };
+  // 2. Optional Resend HTTP API fallback
+  const resendKey = process.env.RESEND_API_KEY;
+  if (resendKey) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [email],
+        subject: `${code} is your AxiomOA verification code`,
+        html: buildOtpHtml(code),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`Email delivery failed (${res.status}): ${errText.slice(0, 120)}`);
+    }
+    return { sentViaEmail: true, provider: "resend" };
+  }
+
+  // 3. Preview fallback when no SMTP / Resend env vars are set
+  console.info(`[AxiomOA OTP] SMTP not configured. Preview OTP for ${email}: ${code}`);
+  return { sentViaEmail: false, provider: "demo", demoCode: code };
 }
