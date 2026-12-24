@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { jsonError } from "@/lib/api-helpers";
-import { generateOtpCode, hashOtpCode, sendOtpEmail } from "@/lib/mailer";
+import {
+  createOtpChallengeToken,
+  generateOtpCode,
+  hashOtpCode,
+  OTP_CHALLENGE_COOKIE,
+  sendOtpEmail,
+} from "@/lib/mailer";
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const COOLDOWN_MS = 30 * 1000;
@@ -59,13 +65,26 @@ export async function POST(req: NextRequest) {
 
   try {
     const delivery = await sendOtpEmail(email, code);
-    return NextResponse.json({
+    const challengeToken = createOtpChallengeToken(email, codeHash, now + OTP_TTL_MS);
+    const isHttps =
+      req.headers.get("x-forwarded-proto") === "https" || process.env.NODE_ENV === "production";
+
+    const res = NextResponse.json({
       ok: true,
       expiresInSeconds: 300,
       sentViaEmail: delivery.sentViaEmail,
       provider: delivery.provider,
       ...(delivery.demoCode ? { demoCode: delivery.demoCode } : {}),
     });
+
+    res.cookies.set(OTP_CHALLENGE_COOKIE, challengeToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttps && !req.headers.get("host")?.startsWith("localhost"),
+      path: "/",
+      maxAge: 300,
+    });
+    return res;
   } catch (err) {
     return jsonError(
       err instanceof Error ? err.message : "Failed to send verification code.",

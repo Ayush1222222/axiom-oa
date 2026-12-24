@@ -11,12 +11,47 @@ export function generateOtpCode(): string {
   return String(crypto.randomInt(100000, 1000000));
 }
 
+export const OTP_CHALLENGE_COOKIE = "axiomoa_otp_challenge";
+
 export function hashOtpCode(email: string, code: string): string {
-  const secret = process.env.OTP_SECRET || "axiomoa-otp-hmac-v1";
+  const secret = process.env.OTP_SECRET || process.env.SMTP_PASS || "axiomoa-otp-hmac-v1";
   return crypto
     .createHmac("sha256", secret)
     .update(`${email.toLowerCase()}:${code}`)
     .digest("hex");
+}
+
+export function createOtpChallengeToken(email: string, codeHash: string, expMs: number): string {
+  const secret = process.env.OTP_SECRET || process.env.SMTP_PASS || "axiomoa-otp-hmac-v1";
+  const b64 = Buffer.from(
+    JSON.stringify({ email: email.toLowerCase(), codeHash, exp: expMs }),
+    "utf8"
+  ).toString("base64url");
+  const sig = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
+  return `${b64}.${sig}`;
+}
+
+export function verifyOtpChallengeToken(
+  token: string | undefined
+): { email: string; codeHash: string; exp: number } | null {
+  if (!token || !token.includes(".")) return null;
+  const [b64, sig] = token.split(".");
+  if (!b64 || !sig) return null;
+  const secret = process.env.OTP_SECRET || process.env.SMTP_PASS || "axiomoa-otp-hmac-v1";
+  const expected = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
+    return {
+      email: String(parsed.email),
+      codeHash: String(parsed.codeHash),
+      exp: Number(parsed.exp),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function verifyOtpHash(email: string, code: string, expectedHash: string): boolean {

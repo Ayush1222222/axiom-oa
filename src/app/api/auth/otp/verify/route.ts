@@ -1,9 +1,19 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
-import { createSession, hashPassword, SESSION_COOKIE } from "@/lib/auth";
+import {
+  createSignedSessionToken,
+  hashPassword,
+  SESSION_COOKIE,
+  type AuthUser,
+} from "@/lib/auth";
 import { jsonError } from "@/lib/api-helpers";
-import { verifyOtpHash } from "@/lib/mailer";
+import {
+  OTP_CHALLENGE_COOKIE,
+  verifyOtpChallengeToken,
+  verifyOtpHash,
+} from "@/lib/mailer";
 
 const MAX_ATTEMPTS = 5;
 
@@ -18,6 +28,9 @@ export async function POST(req: NextRequest) {
   }
 
   const db = getDb();
+  let verified = false;
+
+  // 1. Try SQLite OTP row first (local / persistent server)
   const otpRow = db
     .prepare(
       `SELECT id, code_hash, expires_at, attempts, used
@@ -29,36 +42,48 @@ export async function POST(req: NextRequest) {
     | { id: number; code_hash: string; expires_at: string; attempts: number; used: number }
     | undefined;
 
-  if (!otpRow) {
-    return jsonError("No active verification code found. Please request a new one.", 400);
-  }
-
-  if (new Date(otpRow.expires_at).getTime() < Date.now()) {
+  if (otpRow) {
+    if (new Date(otpRow.expires_at).getTime() < Date.now()) {
+      db.prepare("UPDATE otp_codes SET used = 1 WHERE id = ?").run(otpRow.id);
+      return jsonError("Verification code expired. Please request a new one.", 400);
+    }
+    if (otpRow.attempts >= MAX_ATTEMPTS) {
+      db.prepare("UPDATE otp_codes SET used = 1 WHERE id = ?").run(otpRow.id);
+      return jsonError("Too many wrong attempts. Please request a new code.", 429);
+    }
+    if (!verifyOtpHash(email, code, otpRow.code_hash)) {
+      db.prepare("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?").run(otpRow.id);
+      const remaining = MAX_ATTEMPTS - (otpRow.attempts + 1);
+      return jsonError(
+        remaining > 0
+          ? `Invalid code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`
+          : "Too many wrong attempts. Please request a new code.",
+        401
+      );
+    }
     db.prepare("UPDATE otp_codes SET used = 1 WHERE id = ?").run(otpRow.id);
-    return jsonError("Verification code expired. Please request a new one.", 400);
+    verified = true;
   }
 
-  if (otpRow.attempts >= MAX_ATTEMPTS) {
-    db.prepare("UPDATE otp_codes SET used = 1 WHERE id = ?").run(otpRow.id);
-    return jsonError("Too many wrong attempts. Please request a new code.", 429);
+  // 2. Stateless signed challenge cookie fallback (works across all Vercel serverless lambdas!)
+  if (!verified) {
+    const store = await cookies();
+    const challengeRaw = store.get(OTP_CHALLENGE_COOKIE)?.value;
+    const challenge = verifyOtpChallengeToken(challengeRaw);
+
+    if (!challenge || challenge.email !== email) {
+      return jsonError("No active verification code found. Please request a new one.", 400);
+    }
+    if (Date.now() > challenge.exp) {
+      return jsonError("Verification code expired. Please request a new one.", 400);
+    }
+    if (!verifyOtpHash(email, code, challenge.codeHash)) {
+      return jsonError("Invalid verification code. Please double-check your email.", 401);
+    }
+    verified = true;
   }
 
-  const isValid = verifyOtpHash(email, code, otpRow.code_hash);
-  if (!isValid) {
-    db.prepare("UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?").run(otpRow.id);
-    const remaining = MAX_ATTEMPTS - (otpRow.attempts + 1);
-    return jsonError(
-      remaining > 0
-        ? `Invalid code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`
-        : "Too many wrong attempts. Please request a new code.",
-      401
-    );
-  }
-
-  // Mark OTP consumed
-  db.prepare("UPDATE otp_codes SET used = 1 WHERE id = ?").run(otpRow.id);
-
-  // Find or create user
+  // Find or create user in SQLite
   let userRow = db
     .prepare("SELECT id, name, email, role, created_at FROM users WHERE email = ?")
     .get(email) as Record<string, unknown> | undefined;
@@ -82,19 +107,19 @@ export async function POST(req: NextRequest) {
     };
   }
 
-  const { token, expiresAt } = createSession(Number(userRow.id));
+  const user: AuthUser = {
+    id: Number(userRow.id),
+    name: String(userRow.name),
+    email: String(userRow.email),
+    role: userRow.role === "admin" ? "admin" : "member",
+    createdAt: String(userRow.created_at),
+  };
+
+  const { token, expiresAt } = createSignedSessionToken(user);
   const isHttps =
     req.headers.get("x-forwarded-proto") === "https" || process.env.NODE_ENV === "production";
 
-  const res = NextResponse.json({
-    user: {
-      id: Number(userRow.id),
-      name: String(userRow.name),
-      email: String(userRow.email),
-      role: userRow.role === "admin" ? "admin" : "member",
-      createdAt: String(userRow.created_at),
-    },
-  });
+  const res = NextResponse.json({ user });
 
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -103,6 +128,8 @@ export async function POST(req: NextRequest) {
     path: "/",
     expires: new Date(expiresAt),
   });
+  // Consume challenge cookie
+  res.cookies.set(OTP_CHALLENGE_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
 
   return res;
 }
