@@ -108,6 +108,9 @@ function runLocalSubprocess(
   args: string[],
   stdin: string
 ): Promise<{ stdout: string; stderr: string; runtimeMs: number }> {
+  if (process.env.NODE_ENV === "production") {
+    return Promise.reject(new Error("Local subprocess execution is disabled in production."));
+  }
   return new Promise((resolve, reject) => {
     const start = Date.now();
     const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
@@ -186,6 +189,14 @@ async function runSingleTest(
           // try next
         }
       }
+    }
+    if (process.env.NODE_ENV === "production") {
+      const hasConfiguredRunner = Boolean(process.env.JUDGE0_API_URL || process.env.PISTON_API_URL);
+      throw new Error(
+        hasConfiguredRunner
+          ? "The code runner is unavailable. Try again later."
+          : "Running code is turned off on this site."
+      );
     }
     throw new Error(
       `Remote runner unavailable (${pistonErr instanceof Error ? pistonErr.message : "network error"}). ` +
