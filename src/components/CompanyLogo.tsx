@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const COMPANY_DOMAINS: Record<string, string> = {
   "accenture": "accenture.com",
@@ -14,7 +14,6 @@ const COMPANY_DOMAINS: Record<string, string> = {
   "cisco": "cisco.com",
   "cockroach labs": "cockroachlabs.com",
   "d. e. shaw & co": "deshaw.com",
-  "entnt": "entnt.in",
   "zomato (eternal)": "zomato.com",
   "fastenal": "fastenal.com",
   "flipkart": "flipkart.com",
@@ -54,45 +53,52 @@ interface CompanyLogoProps {
   size?: "sm" | "md" | "lg";
 }
 
+// Google answers with a 16px grey globe when it has no logo; initials look better.
+const isLogo = (img: HTMLImageElement) => img.naturalWidth > 16;
+
 export function CompanyLogo({ company, color, size = "md" }: CompanyLogoProps) {
-  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
   const domain = COMPANY_DOMAINS[company.trim().toLowerCase()];
+
+  // The image can finish before React starts listening for it.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && isLogo(img)) setLoaded(true);
+  }, []);
 
   const dims =
     size === "sm"
       ? "h-7 w-7 rounded-lg text-[10px]"
       : size === "lg"
-      ? "h-11 w-11 rounded-2xl text-sm"
-      : "h-9 w-9 rounded-xl text-xs";
+        ? "h-11 w-11 rounded-2xl text-sm"
+        : "h-9 w-9 rounded-xl text-xs";
 
-  if (!domain || failed) {
-    return (
-      <div
-        className={`flex shrink-0 items-center justify-center border font-display font-semibold tracking-tight ${dims}`}
-        style={{
-          borderColor: `${color}40`,
-          background: `linear-gradient(135deg, ${color}24, rgba(15,23,42,0.75))`,
-          color,
-        }}
-      >
-        {company.slice(0, 2).toUpperCase()}
-      </div>
-    );
-  }
-
+  // The initials show until the logo has arrived, and stay if it never does.
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden border border-white/12 bg-white/[0.92] p-1.5 shadow-sm ${dims}`}
+    <span
+      aria-hidden="true"
       title={company}
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden border font-semibold tracking-tight ${dims}`}
+      style={{
+        // Light letters: several brand colours are too dark to read on this page.
+        borderColor: `${color}8c`,
+        background: `linear-gradient(135deg, ${color}73, rgba(15,23,42,0.75))`,
+        color: "#f1f5f9",
+      }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={`https://www.google.com/s2/favicons?domain=${domain}&sz=128`}
-        alt={company}
-        onError={() => setFailed(true)}
-        className="h-full w-full object-contain"
-        loading="lazy"
-      />
-    </div>
+      {company.slice(0, 2).toUpperCase()}
+      {domain && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          ref={imgRef}
+          src={`https://www.google.com/s2/favicons?domain=${domain}&sz=128`}
+          alt=""
+          onLoad={(e) => setLoaded(isLogo(e.currentTarget))}
+          loading="lazy"
+          className={`absolute inset-0 h-full w-full bg-white object-contain p-1.5 ${loaded ? "" : "opacity-0"}`}
+        />
+      )}
+    </span>
   );
 }

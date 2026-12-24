@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { ContentGuard } from "@/components/ContentGuard";
 import { TermsGate } from "@/components/TermsGate";
+import { SiteBackground } from "@/components/SiteBackground";
 import { getCurrentUser } from "@/lib/auth";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -24,9 +25,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AxiomOA — Placement DSA & 3Blue1Brown Manim Studio",
+  title: "AxiomOA | Placement OA questions, solved on video",
   description:
-    "Curated placement OA archive with a live multi-language DSA judge, MCQs, OA calendar, and 3Blue1Brown Manim visual walkthroughs.",
+    "Online assessment questions asked by companies at campus placements, with solutions, video walkthroughs, MCQs and an OA calendar.",
 };
 
 export default async function RootLayout({
@@ -41,11 +42,13 @@ export default async function RootLayout({
       lang="en"
       className={`${jakarta.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} dark`}
     >
-      <body className="liquid-canvas text-slate-100 antialiased selection:bg-[#67D4F1]/25 selection:text-white">
-        <TermsGate />
+      <body className="liquid-canvas isolate text-slate-100 antialiased selection:bg-[#67D4F1]/25 selection:text-white">
+        <SiteBackground />
         <ContentGuard user={user} />
         <Navbar user={user} />
-        <main className="min-h-[calc(100vh-76px)]">{children}</main>
+        <main className="min-h-[calc(100vh-132px)]">{children}</main>
+        {/* Last, because its "Terms" link is the page footer. The notice itself covers the screen. */}
+        <TermsGate />
       </body>
     </html>
   );

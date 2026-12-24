@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { SafetyCertificateOutlined, WarningOutlined } from "@ant-design/icons";
 import type { AuthUser } from "@/lib/auth";
 
@@ -23,7 +23,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 export function ContentGuard({ user }: ContentGuardProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [obscured, setObscured] = useState(false);
   const [warning, setWarning] = useState<string | null>(null);
   const strikesRef = useRef(0);
@@ -32,6 +31,7 @@ export function ContentGuard({ user }: ContentGuardProps) {
   const isProtectedRoute =
     pathname.startsWith("/problems") || pathname.startsWith("/mcqs");
   const isAdmin = user?.role === "admin";
+  const isAuthRoute = pathname === "/login" || pathname === "/signup";
 
   const triggerViolation = useCallback(
     async (eventType: string, immediateLogout: boolean) => {
@@ -53,7 +53,7 @@ export function ContentGuard({ user }: ContentGuardProps) {
             }.`
       );
 
-      fetch("/api/security/violation", {
+      const report = fetch("/api/security/violation", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -61,14 +61,16 @@ export function ContentGuard({ user }: ContentGuardProps) {
           path: pathname,
           forceLogout: shouldLogout,
         }),
+        signal: AbortSignal.timeout(5000),
       }).catch(() => {});
 
       if (shouldLogout && !loggingOutRef.current) {
         loggingOutRef.current = true;
-        setTimeout(() => {
-          router.push("/login?reason=security");
-          router.refresh();
-        }, 700);
+        // Wait for the sign-out to be recorded, then load the sign-in page from scratch. A
+        // client-side push could be cancelled, leaving this shield over the page for good.
+        Promise.all([report, new Promise((done) => setTimeout(done, 700))]).then(() => {
+          window.location.assign("/login?reason=security");
+        });
       } else {
         setTimeout(() => {
           setObscured(false);
@@ -76,10 +78,14 @@ export function ContentGuard({ user }: ContentGuardProps) {
         }, 2200);
       }
     },
-    [isAdmin, pathname, router]
+    [isAdmin, pathname]
   );
 
   useEffect(() => {
+    // Nothing on the sign-up and sign-in pages is protected, and a sign-out there would only
+    // throw away a half-finished form.
+    if (isAuthRoute) return;
+
     const onKeyDown = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
       const ctrlOrMeta = e.ctrlKey || e.metaKey;
@@ -204,7 +210,7 @@ export function ContentGuard({ user }: ContentGuardProps) {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [isProtectedRoute, isAdmin, triggerViolation]);
+  }, [isAuthRoute, isProtectedRoute, isAdmin, triggerViolation]);
 
   const watermarkLabel = `${user?.email || "AxiomOA Protected"} · ${new Date()
     .toISOString()

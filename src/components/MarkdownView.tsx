@@ -24,7 +24,7 @@ function renderInline(text: string): React.ReactNode[] {
       tokens.push(
         <code
           key={key++}
-          className="rounded bg-[#58C4DD]/12 px-1.5 py-0.5 font-mono text-[12px] text-[#8AE0F5]"
+          className="rounded bg-ice/10 px-1.5 py-0.5 font-mono text-[13px] text-[#BDEFFB]"
         >
           {part.slice(1, -1)}
         </code>
@@ -66,7 +66,7 @@ export function MarkdownView({ content }: { content: string }) {
       elements.push(
         <pre
           key={key++}
-          className="overflow-x-auto rounded-xl border border-white/10 bg-[#060913] p-3.5 font-mono text-xs leading-relaxed text-[#58C4DD]"
+          className="overflow-x-auto rounded-xl border border-white/10 bg-black/40 p-3.5 font-mono text-xs leading-relaxed text-slate-200"
         >
           {codeLines.join("\n")}
         </pre>
@@ -79,7 +79,7 @@ export function MarkdownView({ content }: { content: string }) {
       elements.push(
         <h4
           key={key++}
-          className="pt-2 font-display text-xs font-bold uppercase tracking-wider text-[#F5C451]"
+          className="pt-2 text-sm font-semibold text-white"
         >
           {trimmed.slice(4)}
         </h4>
@@ -91,7 +91,7 @@ export function MarkdownView({ content }: { content: string }) {
       elements.push(
         <h3
           key={key++}
-          className="border-b border-white/10 pb-1 pt-2 font-display text-sm font-bold text-[#58C4DD]"
+          className="pt-3 text-base font-semibold text-white"
         >
           {trimmed.slice(3)}
         </h3>
@@ -108,7 +108,7 @@ export function MarkdownView({ content }: { content: string }) {
         i++;
       }
       elements.push(
-        <ul key={key++} className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-300">
+        <ul key={key++} className="list-disc space-y-1.5 pl-5 text-[15px] leading-7 text-slate-300">
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item)}</li>
           ))}
@@ -127,7 +127,7 @@ export function MarkdownView({ content }: { content: string }) {
       elements.push(
         <ol
           key={key++}
-          className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-slate-300"
+          className="list-decimal space-y-1.5 pl-5 text-[15px] leading-7 text-slate-300"
         >
           {items.map((item, idx) => (
             <li key={idx}>{renderInline(item)}</li>
@@ -139,7 +139,7 @@ export function MarkdownView({ content }: { content: string }) {
 
     // Paragraph
     elements.push(
-      <p key={key++} className="text-sm leading-relaxed text-slate-200">
+      <p key={key++} className="text-[15px] leading-7 text-slate-200">
         {renderInline(trimmed)}
       </p>
     );

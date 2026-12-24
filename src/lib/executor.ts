@@ -113,7 +113,11 @@ function runLocalSubprocess(
   }
   return new Promise((resolve, reject) => {
     const start = Date.now();
-    const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"] });
+    // The dev server turns colour on for its children, which puts escape codes around printed
+    // numbers and fails every test.
+    const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: "0" };
+    delete env.NO_COLOR;
+    const child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"], env });
     let stdout = "";
     let stderr = "";
     let timedOut = false;
@@ -203,6 +207,14 @@ async function runSingleTest(
         `Tip: JavaScript & Python run locally when installed, or set JUDGE0_API_URL / PISTON_API_URL in .env.local for C++ & Java.`
     );
   }
+}
+
+/** Whether this server can run code at all, so the editor doesn't offer buttons that can't work. */
+export function isRunnerEnabled(): boolean {
+  return (
+    process.env.NODE_ENV !== "production" ||
+    Boolean(process.env.JUDGE0_API_URL || process.env.PISTON_API_URL)
+  );
 }
 
 export async function executeAgainstTests(

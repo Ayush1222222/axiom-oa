@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
-import { getDb } from "./db";
+import { getAccountsDb } from "./accounts-db";
 import { getSigningKey, hasSigningSecret } from "./secret";
 
 export const SESSION_COOKIE = "axiomoa_session";
@@ -74,10 +74,9 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
-export function createSession(userId: number): { token: string; expiresAt: string } {
-  const row = getDb()
-    .prepare("SELECT id, name, email, role, created_at FROM users WHERE id = ?")
-    .get(userId) as Record<string, unknown> | undefined;
+export async function createSession(userId: number): Promise<{ token: string; expiresAt: string }> {
+  const db = await getAccountsDb();
+  const row = await db.get("SELECT id, name, email, role, created_at FROM users WHERE id = ?", [userId]);
 
   if (!row) throw new Error("Cannot create a session for an unknown user.");
 
@@ -90,10 +89,10 @@ export function createSession(userId: number): { token: string; expiresAt: strin
   });
 }
 
-export function deleteSession(token: string): void {
+export async function deleteSession(token: string): Promise<void> {
   try {
-    const db = getDb();
-    db.prepare("DELETE FROM sessions WHERE token = ?").run(token);
+    const db = await getAccountsDb();
+    await db.run("DELETE FROM sessions WHERE token = ?", [token]);
   } catch {
     // ignore
   }

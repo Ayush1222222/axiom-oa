@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getAccountsDb } from "@/lib/accounts-db";
 import { createSession, SESSION_COOKIE, verifyPassword } from "@/lib/auth";
-import { jsonError, signInUnavailable } from "@/lib/api-helpers";
+import { guardAccounts, jsonError, signInUnavailable } from "@/lib/api-helpers";
 
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
@@ -17,7 +17,7 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
-export async function POST(req: NextRequest) {
+async function handle(req: NextRequest) {
   const unavailable = signInUnavailable();
   if (unavailable) return unavailable;
 
@@ -34,16 +34,17 @@ export async function POST(req: NextRequest) {
     return jsonError("Email and password are required.", 400);
   }
 
-  const db = getDb();
-  const row = db
-    .prepare("SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = ?")
-    .get(email) as Record<string, unknown> | undefined;
+  const db = await getAccountsDb();
+  const row = await db.get(
+    "SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = ?",
+    [email]
+  );
 
   if (!row || !verifyPassword(password, String(row.password_hash))) {
     return jsonError("Invalid email or password.", 401);
   }
 
-  const { token, expiresAt } = createSession(Number(row.id));
+  const { token, expiresAt } = await createSession(Number(row.id));
   const isHttps = req.headers.get("x-forwarded-proto") === "https";
 
   const res = NextResponse.json({
@@ -65,3 +66,5 @@ export async function POST(req: NextRequest) {
   });
   return res;
 }
+
+export const POST = guardAccounts(handle);

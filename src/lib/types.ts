@@ -52,6 +52,21 @@ export interface Question {
   createdAt: string;
 }
 
+/** What the question list needs. Statements and solutions stay on the protected problem pages. */
+export type QuestionSummary = Pick<
+  Question,
+  | "id"
+  | "slug"
+  | "title"
+  | "company"
+  | "companyColor"
+  | "difficulty"
+  | "topics"
+  | "dateAsked"
+  | "isSolved"
+  | "isBookmarked"
+> & { hasVideo: boolean };
+
 export interface Mcq {
   id: number;
   question: string;

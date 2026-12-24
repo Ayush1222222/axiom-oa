@@ -2,12 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ClockCircleOutlined,
-  DeleteOutlined,
-  LaptopOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
+import { ClockIcon, LaptopIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { CompanyLogo } from "./CompanyLogo";
 import type { CalendarEvent, EventStatus } from "@/lib/types";
 
@@ -18,27 +13,52 @@ const STATUS_STYLES: Record<EventStatus, string> = {
   Missed: "border-rose-400/35 bg-rose-400/12 text-rose-300",
 };
 
-export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }) {
+export function OaCalendar({
+  initialEvents,
+  canEdit,
+}: {
+  initialEvents: CalendarEvent[];
+  canEdit: boolean;
+}) {
   const [events, setEvents] = useState<CalendarEvent[]>(initialEvents);
   const [filterStatus, setFilterStatus] = useState<string>("All");
+  const [error, setError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     if (filterStatus === "All") return events;
     return events.filter((e) => e.status === filterStatus);
   }, [events, filterStatus]);
 
-  const updateStatus = async (id: number, status: EventStatus) => {
-    setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, status } : e)));
-    await fetch(`/api/calendar/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
+  // Changes show at once and are put back if the server refuses them.
+  const save = async (next: CalendarEvent[], id: number, init: RequestInit) => {
+    const before = events;
+    setError(null);
+    setEvents(next);
+    const res = await fetch(`/api/calendar/${id}`, init).catch(() => null);
+    if (!res?.ok) {
+      setEvents(before);
+      setError("That change wasn't saved. Sign in again and retry.");
+    }
   };
 
-  const deleteEvent = async (id: number) => {
-    setEvents((prev) => prev.filter((e) => e.id !== id));
-    await fetch(`/api/calendar/${id}`, { method: "DELETE" });
+  const updateStatus = (id: number, status: EventStatus) =>
+    save(
+      events.map((e) => (e.id === id ? { ...e, status } : e)),
+      id,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      }
+    );
+
+  const deleteEvent = (ev: CalendarEvent) => {
+    if (!window.confirm(`Delete the ${ev.company} ${ev.roundType} round from the calendar?`)) return;
+    save(
+      events.filter((e) => e.id !== ev.id),
+      ev.id,
+      { method: "DELETE" }
+    );
   };
 
   const counts = useMemo(
@@ -51,39 +71,33 @@ export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }
   );
 
   return (
-    <div className="fluid-enter mx-auto max-w-[1180px] px-4 pt-8 pb-16 sm:px-6">
-      {/* Clean Editorial Header */}
-      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="fluid-enter mx-auto max-w-[1180px] px-4 pb-10 pt-6 sm:px-6 sm:pt-10">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            OA & Interview{" "}
-            <span className="font-serif-accent text-4xl font-normal italic text-[#F4C95D] sm:text-5xl">
-              schedule.
-            </span>
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-white sm:text-[40px]">
+            OA and interview dates
           </h1>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
-            <span>
-              <strong className="font-mono text-[#67D4F1]">{counts.upcoming}</strong> upcoming
-            </span>
-            <span className="text-slate-700">/</span>
-            <span>
-              <strong className="font-mono text-[#F4C95D]">{counts.shortlisted}</strong> shortlisted
-            </span>
-            <span className="text-slate-700">/</span>
-            <span>
-              <strong className="font-mono text-emerald-400">{counts.completed}</strong> completed
-            </span>
-          </div>
+          <p className="mt-2 text-sm text-slate-200">
+            {counts.upcoming} upcoming, {counts.shortlisted} shortlisted, {counts.completed} completed.
+          </p>
         </div>
 
-        <Link
-          href="/admin?tab=calendar"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/16"
-        >
-          <PlusOutlined />
-          Schedule OA
-        </Link>
+        {canEdit && (
+          <Link
+            href="/admin?tab=calendar"
+            className="inline-flex items-center gap-1.5 self-start rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/16 sm:self-auto"
+          >
+            <PlusIcon weight="bold" />
+            Schedule OA
+          </Link>
+        )}
       </div>
+
+      {error && (
+        <p role="alert" className="mb-4 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3.5 py-3 text-sm text-rose-200">
+          {error}
+        </p>
+      )}
 
       {/* Filter Bar */}
       <div className="mb-5 flex flex-wrap items-center gap-1.5">
@@ -94,7 +108,7 @@ export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }
             className={`rounded-xl px-3.5 py-1.5 text-xs font-medium transition ${
               filterStatus === s
                 ? "bg-white/14 text-white ring-1 ring-white/20"
-                : "bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200"
+                : "bg-slate-950/40 text-slate-200 hover:bg-white/[0.08] hover:text-white"
             }`}
           >
             {s}
@@ -146,11 +160,11 @@ export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }
 
                     <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-[11px] text-slate-400">
                       <span className="inline-flex items-center gap-1.5">
-                        <ClockCircleOutlined className="text-[#F4C95D]" />
+                        <ClockIcon size={15} weight="duotone" className="text-[#F4C95D]" />
                         {ev.eventTime} · {ev.durationMins}m
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <LaptopOutlined className="text-[#67D4F1]" />
+                        <LaptopIcon size={15} weight="duotone" className="text-[#67D4F1]" />
                         {ev.platform}
                       </span>
                     </div>
@@ -164,28 +178,39 @@ export function OaCalendar({ initialEvents }: { initialEvents: CalendarEvent[] }
                 </div>
 
                 <div className="flex items-center gap-2 self-end sm:self-center">
-                  <select
-                    value={ev.status}
-                    onChange={(e) => updateStatus(ev.id, e.target.value as EventStatus)}
-                    className={`rounded-xl border px-3 py-1.5 text-xs font-semibold outline-none ${
-                      STATUS_STYLES[ev.status]
-                    }`}
-                  >
-                    {(["Upcoming", "Shortlisted", "Completed", "Missed"] as EventStatus[]).map(
-                      (s) => (
-                        <option key={s} value={s} className="bg-[#0B1120] text-slate-100">
-                          {s}
-                        </option>
-                      )
-                    )}
-                  </select>
-                  <button
-                    onClick={() => deleteEvent(ev.id)}
-                    title="Delete event"
-                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 text-slate-500 transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-300"
-                  >
-                    <DeleteOutlined />
-                  </button>
+                  {canEdit ? (
+                    <>
+                      <select
+                        aria-label={`Status of the ${ev.company} round`}
+                        value={ev.status}
+                        onChange={(e) => updateStatus(ev.id, e.target.value as EventStatus)}
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                          STATUS_STYLES[ev.status]
+                        }`}
+                      >
+                        {(["Upcoming", "Shortlisted", "Completed", "Missed"] as EventStatus[]).map(
+                          (s) => (
+                            <option key={s} value={s} className="bg-[#0B1120] text-slate-100">
+                              {s}
+                            </option>
+                          )
+                        )}
+                      </select>
+                      <button
+                        onClick={() => deleteEvent(ev)}
+                        aria-label={`Delete the ${ev.company} round`}
+                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 text-slate-500 transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-300"
+                      >
+                        <TrashIcon size={15} />
+                      </button>
+                    </>
+                  ) : (
+                    <span
+                      className={`rounded-xl border px-3 py-1.5 text-xs font-semibold ${STATUS_STYLES[ev.status]}`}
+                    >
+                      {ev.status}
+                    </span>
+                  )}
                 </div>
               </div>
             );

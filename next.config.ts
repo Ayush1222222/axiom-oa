@@ -33,6 +33,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["node:sqlite"],
+  experimental: {
+    optimizePackageImports: ["@phosphor-icons/react"],
+  },
   outputFileTracingIncludes: {
     "/**": ["./data/seed.db"],
   },

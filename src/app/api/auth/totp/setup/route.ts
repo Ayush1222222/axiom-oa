@@ -1,18 +1,20 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
-import { requireAuth } from "@/lib/api-helpers";
+import { getAccountsDb } from "@/lib/accounts-db";
+import { guardAccounts, jsonError, requireAuth } from "@/lib/api-helpers";
 import { buildOtpAuthUri, generateTotpSecret } from "@/lib/totp";
 
-export async function POST() {
+async function handle() {
   const auth = await requireAuth();
   if (auth.error) return auth.error;
 
-  const db = getDb();
+  const db = await getAccountsDb();
   const secret = generateTotpSecret();
-  db.prepare("UPDATE users SET totp_secret = ?, totp_enabled = 0 WHERE id = ?").run(
+  // By email, not id: a cookie issued before the accounts moved carries an id that may now be someone else's.
+  const { changes } = await db.run("UPDATE users SET totp_secret = ?, totp_enabled = 0 WHERE email = ?", [
     secret,
-    auth.user.id
-  );
+    auth.user.email,
+  ]);
+  if (changes === 0) return jsonError("Please sign out and sign in again.", 401);
 
   const otpauthUri = buildOtpAuthUri(auth.user.email, secret, "AxiomOA");
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(otpauthUri)}`;
@@ -23,3 +25,5 @@ export async function POST() {
     qrUrl,
   });
 }
+
+export const POST = guardAccounts(handle);

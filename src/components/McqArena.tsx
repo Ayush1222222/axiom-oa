@@ -3,17 +3,16 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  CheckCircleFilled,
-  CloseCircleFilled,
-  PlusOutlined,
-  ReloadOutlined,
-  StarFilled,
-  StarOutlined,
-} from "@ant-design/icons";
+  ArrowCounterClockwiseIcon,
+  CheckCircleIcon,
+  PlusIcon,
+  StarIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react";
 import { CompanyLogo } from "./CompanyLogo";
 import type { Mcq } from "@/lib/types";
 
-export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
+export function McqArena({ initialMcqs, canEdit }: { initialMcqs: Mcq[]; canEdit: boolean }) {
   const [mcqs, setMcqs] = useState<Mcq[]>(initialMcqs);
   const [topic, setTopic] = useState("All");
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -43,36 +42,32 @@ export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
     setMcqs((prev) =>
       prev.map((m) => (m.id === mcq.id ? { ...m, isBookmarked: nextVal } : m))
     );
-    await fetch(`/api/mcqs/${mcq.id}`, {
+    const res = await fetch(`/api/mcqs/${mcq.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isBookmarked: nextVal }),
-    });
+    }).catch(() => null);
+    if (!res?.ok) {
+      setMcqs((prev) => prev.map((m) => (m.id === mcq.id ? { ...m, isBookmarked: !nextVal } : m)));
+    }
   };
 
   return (
-    <div className="fluid-enter protected-surface mx-auto max-w-[1100px] px-4 pt-8 pb-16 sm:px-6">
-      {/* Clean Editorial Header */}
-      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="fluid-enter protected-surface mx-auto max-w-[1100px] px-4 pb-10 pt-6 sm:px-6 sm:pt-10">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            MCQ Arena,{" "}
-            <span className="font-serif-accent text-4xl font-normal italic text-[#67D4F1] sm:text-5xl">
-              rapid fire.
-            </span>
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight text-white sm:text-[40px]">
+            MCQ practice
           </h1>
-          <div className="mt-2.5 flex items-center gap-4 text-xs text-slate-400">
-            <span>
-              <strong className="font-mono text-white">{mcqs.length}</strong> OA questions
-            </span>
-            <span className="text-slate-700">/</span>
-            <span>
-              Score:{" "}
-              <strong className="font-mono text-emerald-400">
-                {stats.correct}/{stats.attempted}
-              </strong>
-            </span>
-          </div>
+          <p className="mt-2 text-sm text-slate-200">
+            {mcqs.length} questions from online assessments.
+            {stats.attempted > 0 && (
+              <span className="text-slate-200">
+                {" "}
+                You have {stats.correct} of {stats.attempted} right.
+              </span>
+            )}
+          </p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -81,17 +76,19 @@ export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
               onClick={() => setAnswers({})}
               className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:text-white"
             >
-              <ReloadOutlined />
+              <ArrowCounterClockwiseIcon weight="bold" />
               Reset
             </button>
           )}
-          <Link
-            href="/admin?tab=mcq"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/16"
-          >
-            <PlusOutlined />
-            Add MCQ
-          </Link>
+          {canEdit && (
+            <Link
+              href="/admin?tab=mcq"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/16"
+            >
+              <PlusIcon weight="bold" />
+              Add MCQ
+            </Link>
+          )}
         </div>
       </div>
 
@@ -104,7 +101,7 @@ export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
             className={`rounded-xl px-3.5 py-1.5 text-xs font-medium transition ${
               topic === t
                 ? "bg-white/14 text-white ring-1 ring-white/20"
-                : "bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-200"
+                : "bg-slate-950/40 text-slate-200 hover:bg-white/[0.08] hover:text-white"
             }`}
           >
             {t}
@@ -138,7 +135,7 @@ export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
                       : "text-slate-500 hover:bg-white/[0.06] hover:text-slate-200"
                   }`}
                 >
-                  {mcq.isBookmarked ? <StarFilled /> : <StarOutlined />}
+                  <StarIcon size={16} weight={mcq.isBookmarked ? "fill" : "regular"} />
                 </button>
               </div>
 
@@ -179,8 +176,8 @@ export function McqArena({ initialMcqs }: { initialMcqs: Mcq[] }) {
                         {String.fromCharCode(65 + idx)}
                       </span>
                       <span className="flex-1">{opt}</span>
-                      {isAnswered && correct && <CheckCircleFilled className="shrink-0" />}
-                      {isAnswered && chosen && !correct && <CloseCircleFilled className="shrink-0" />}
+                      {isAnswered && correct && <CheckCircleIcon size={18} weight="fill" className="shrink-0" />}
+                      {isAnswered && chosen && !correct && <XCircleIcon size={18} weight="fill" className="shrink-0" />}
                     </button>
                   );
                 })}

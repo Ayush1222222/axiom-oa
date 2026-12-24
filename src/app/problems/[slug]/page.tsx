@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getDb, mapQuestionRow, mapSubmissionRow } from "@/lib/db";
 import { ProblemWorkspace } from "@/components/ProblemWorkspace";
+import { isRunnerEnabled } from "@/lib/executor";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,7 @@ export default async function ProblemPage({
       initialQuestion={question}
       initialSubmissions={subRows.map(mapSubmissionRow)}
       initialTab={tab === "video" ? "video" : "problem"}
+      runnerEnabled={isRunnerEnabled()}
     />
   );
 }
