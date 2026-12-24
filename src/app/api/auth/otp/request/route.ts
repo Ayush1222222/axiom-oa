@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { jsonError } from "@/lib/api-helpers";
+import { jsonError, signInUnavailable } from "@/lib/api-helpers";
 import {
   createOtpChallengeToken,
   generateOtpCode,
@@ -13,6 +13,9 @@ const OTP_TTL_MS = 5 * 60 * 1000;
 const COOLDOWN_MS = 30 * 1000;
 
 export async function POST(req: NextRequest) {
+  const unavailable = signInUnavailable();
+  if (unavailable) return unavailable;
+
   const body = await req.json().catch(() => null);
   const email = String(body?.email || "").trim().toLowerCase();
   const purpose = body?.purpose === "register" ? "register" : "login";

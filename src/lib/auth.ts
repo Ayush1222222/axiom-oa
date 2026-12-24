@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { getDb } from "./db";
+import { getSigningKey, hasSigningSecret } from "./secret";
 
 export const SESSION_COOKIE = "axiomoa_session";
 const SESSION_TTL_DAYS = 14;
@@ -13,17 +14,9 @@ export interface AuthUser {
   createdAt: string;
 }
 
-function getSigningSecret(): string {
-  return (
-    process.env.OTP_SECRET ||
-    process.env.SMTP_PASS ||
-    "axiomoa-session-signing-secret-v1"
-  );
-}
-
 function signPayload(payloadB64: string): string {
   return crypto
-    .createHmac("sha256", getSigningSecret())
+    .createHmac("sha256", getSigningKey("session"))
     .update(payloadB64)
     .digest("base64url");
 }
@@ -40,7 +33,7 @@ export function createSignedSessionToken(user: AuthUser): { token: string; expir
 }
 
 export function verifySignedSessionToken(token: string | undefined): AuthUser | null {
-  if (!token || !token.includes(".")) return null;
+  if (!token || !token.includes(".") || !hasSigningSecret()) return null;
   const [b64, sig] = token.split(".");
   if (!b64 || !sig) return null;
 
@@ -82,36 +75,19 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 }
 
 export function createSession(userId: number): { token: string; expiresAt: string } {
-  const db = getDb();
-  const row = db
+  const row = getDb()
     .prepare("SELECT id, name, email, role, created_at FROM users WHERE id = ?")
     .get(userId) as Record<string, unknown> | undefined;
 
-  if (row) {
-    const user: AuthUser = {
-      id: Number(row.id),
-      name: String(row.name),
-      email: String(row.email),
-      role: row.role === "admin" ? "admin" : "member",
-      createdAt: String(row.created_at),
-    };
-    const signed = createSignedSessionToken(user);
-    try {
-      db.prepare(
-        "INSERT OR REPLACE INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)"
-      ).run(signed.token, userId, signed.expiresAt, new Date().toISOString());
-    } catch {
-      // ignore on ephemeral serverless FS
-    }
-    return signed;
-  }
+  if (!row) throw new Error("Cannot create a session for an unknown user.");
 
-  const token = crypto.randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 86400 * 1000).toISOString();
-  db.prepare(
-    "INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)"
-  ).run(token, userId, expiresAt, new Date().toISOString());
-  return { token, expiresAt };
+  return createSignedSessionToken({
+    id: Number(row.id),
+    name: String(row.name),
+    email: String(row.email),
+    role: row.role === "admin" ? "admin" : "member",
+    createdAt: String(row.created_at),
+  });
 }
 
 export function deleteSession(token: string): void {
@@ -123,41 +99,9 @@ export function deleteSession(token: string): void {
   }
 }
 
+// Only signed tokens are accepted: rows in the sessions table are never trusted on their own.
 export function getUserByToken(token: string | undefined): AuthUser | null {
-  if (!token) return null;
-
-  // 1. Verify stateless signed session token first (works seamlessly across all Vercel lambdas!)
-  const signedUser = verifySignedSessionToken(token);
-  if (signedUser) return signedUser;
-
-  // 2. Fallback to legacy SQLite session lookup
-  try {
-    const db = getDb();
-    const row = db
-      .prepare(
-        `SELECT u.id, u.name, u.email, u.role, u.created_at, s.expires_at
-         FROM sessions s
-         JOIN users u ON u.id = s.user_id
-         WHERE s.token = ?`
-      )
-      .get(token) as Record<string, unknown> | undefined;
-
-    if (!row) return null;
-    if (new Date(String(row.expires_at)).getTime() < Date.now()) {
-      deleteSession(token);
-      return null;
-    }
-
-    return {
-      id: Number(row.id),
-      name: String(row.name),
-      email: String(row.email),
-      role: row.role === "admin" ? "admin" : "member",
-      createdAt: String(row.created_at),
-    };
-  } catch {
-    return null;
-  }
+  return verifySignedSessionToken(token);
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {

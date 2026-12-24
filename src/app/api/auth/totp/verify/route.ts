@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { createSession, getCurrentUser, SESSION_COOKIE } from "@/lib/auth";
-import { jsonError } from "@/lib/api-helpers";
+import { jsonError, signInUnavailable } from "@/lib/api-helpers";
 import { verifyTotpCode } from "@/lib/totp";
 
 export async function POST(req: NextRequest) {
+  const unavailable = signInUnavailable();
+  if (unavailable) return unavailable;
+
   const body = await req.json().catch(() => null);
   const code = String(body?.code || "").trim();
   const email = String(body?.email || "").trim().toLowerCase();

@@ -5,7 +5,9 @@ import { DatabaseSync } from "node:sqlite";
 import { SEED_EVENTS, SEED_MCQS, SEED_QUESTIONS } from "./seed-data";
 import type { CalendarEvent, Mcq, Question, Submission } from "./types";
 
-const BUNDLED_DB = path.join(process.cwd(), "data", "axiom-oa.db");
+// Tracked in git and shipped with deploys: question content only, no accounts or activity.
+// Refresh it with: node scripts/export-seed.mjs
+const SEED_DB = path.join(process.cwd(), "data", "seed.db");
 const DATA_DIR =
   process.env.AXIOM_DATA_DIR ||
   (process.env.VERCEL ? "/tmp/axiom-oa-data" : path.join(process.cwd(), "data"));
@@ -19,8 +21,8 @@ export function getDb(): DatabaseSync {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-  if (!fs.existsSync(DB_PATH) && fs.existsSync(BUNDLED_DB) && DB_PATH !== BUNDLED_DB) {
-    fs.copyFileSync(BUNDLED_DB, DB_PATH);
+  if (!fs.existsSync(DB_PATH) && fs.existsSync(SEED_DB)) {
+    fs.copyFileSync(SEED_DB, DB_PATH);
   }
 
   const db = new DatabaseSync(DB_PATH);
@@ -242,14 +244,29 @@ function seedIfEmpty(db: DatabaseSync) {
     }
   }
 
-  const uCount = db.prepare("SELECT COUNT(*) as c FROM users").get() as { c: number };
-  if (uCount.c === 0) {
-    const salt = crypto.randomBytes(16).toString("hex");
-    const hash = crypto.scryptSync("admin123", salt, 64).toString("hex");
-    db.prepare(
-      "INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, 'admin', ?)"
-    ).run("Studio Admin", "admin@axiomoa.dev", `${salt}:${hash}`, now);
+  seedAdmin(db, now);
+}
+
+function seedAdmin(db: DatabaseSync, now: string) {
+  let email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  let password = process.env.ADMIN_PASSWORD;
+
+  if (email && password) {
+    if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email)) return;
+  } else {
+    // The default password is public, so the default admin only ever exists in development.
+    if (process.env.NODE_ENV === "production") return;
+    const uCount = db.prepare("SELECT COUNT(*) as c FROM users").get() as { c: number };
+    if (uCount.c > 0) return;
+    email = "admin@axiomoa.dev";
+    password = "admin123";
   }
+
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  db.prepare(
+    "INSERT INTO users (name, email, password_hash, role, created_at) VALUES (?, ?, ?, 'admin', ?)"
+  ).run("Studio Admin", email, `${salt}:${hash}`, now);
 }
 
 export function mapQuestionRow(row: Record<string, unknown>): Question {

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { createSession, hashPassword, SESSION_COOKIE } from "@/lib/auth";
-import { jsonError } from "@/lib/api-helpers";
+import { jsonError, signInUnavailable } from "@/lib/api-helpers";
 
 export async function POST(req: NextRequest) {
+  const unavailable = signInUnavailable();
+  if (unavailable) return unavailable;
+
   const body = await req.json().catch(() => null);
   const name = String(body?.name || "").trim();
   const email = String(body?.email || "").trim().toLowerCase();

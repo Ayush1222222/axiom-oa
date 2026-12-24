@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { createSession, SESSION_COOKIE, verifyPassword } from "@/lib/auth";
-import { jsonError } from "@/lib/api-helpers";
+import { jsonError, signInUnavailable } from "@/lib/api-helpers";
 
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
@@ -18,6 +18,9 @@ function checkRateLimit(ip: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  const unavailable = signInUnavailable();
+  if (unavailable) return unavailable;
+
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (!checkRateLimit(ip)) {
     return jsonError("Too many login attempts. Please wait a few minutes.", 429);

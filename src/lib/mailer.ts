@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import nodemailer from "nodemailer";
+import { getSigningKey, hasSigningSecret } from "./secret";
 
 export interface SendOtpResult {
   sentViaEmail: boolean;
@@ -14,31 +15,34 @@ export function generateOtpCode(): string {
 export const OTP_CHALLENGE_COOKIE = "axiomoa_otp_challenge";
 
 export function hashOtpCode(email: string, code: string): string {
-  const secret = process.env.OTP_SECRET || process.env.SMTP_PASS || "axiomoa-otp-hmac-v1";
   return crypto
-    .createHmac("sha256", secret)
+    .createHmac("sha256", getSigningKey("otp-code"))
     .update(`${email.toLowerCase()}:${code}`)
     .digest("hex");
 }
 
 export function createOtpChallengeToken(email: string, codeHash: string, expMs: number): string {
-  const secret = process.env.OTP_SECRET || process.env.SMTP_PASS || "axiomoa-otp-hmac-v1";
   const b64 = Buffer.from(
     JSON.stringify({ email: email.toLowerCase(), codeHash, exp: expMs }),
     "utf8"
   ).toString("base64url");
-  const sig = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
+  const sig = crypto
+    .createHmac("sha256", getSigningKey("otp-challenge"))
+    .update(b64)
+    .digest("base64url");
   return `${b64}.${sig}`;
 }
 
 export function verifyOtpChallengeToken(
   token: string | undefined
 ): { email: string; codeHash: string; exp: number } | null {
-  if (!token || !token.includes(".")) return null;
+  if (!token || !token.includes(".") || !hasSigningSecret()) return null;
   const [b64, sig] = token.split(".");
   if (!b64 || !sig) return null;
-  const secret = process.env.OTP_SECRET || process.env.SMTP_PASS || "axiomoa-otp-hmac-v1";
-  const expected = crypto.createHmac("sha256", secret).update(b64).digest("base64url");
+  const expected = crypto
+    .createHmac("sha256", getSigningKey("otp-challenge"))
+    .update(b64)
+    .digest("base64url");
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
@@ -137,7 +141,11 @@ export async function sendOtpEmail(email: string, code: string): Promise<SendOtp
     return { sentViaEmail: true, provider: "resend" };
   }
 
-  // 3. Preview fallback when no SMTP / Resend env vars are set
+  // 3. Preview fallback when no SMTP / Resend env vars are set. Development only: in production
+  // returning the code to the caller would let anyone sign in as any email address.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Email sign-in is not configured on this server.");
+  }
   console.info(`[AxiomOA OTP] SMTP not configured. Preview OTP for ${email}: ${code}`);
   return { sentViaEmail: false, provider: "demo", demoCode: code };
 }

@@ -3,7 +3,11 @@ node_modules/
 .env
 .env.local
 *.log
-data/*.db-wal
-data/*.db-shm
 
 .vercel
+
+# The local database holds accounts and sessions. data/seed.db is the tracked, content-only copy.
+data/axiom-oa.db
+data/*.db-wal
+data/*.db-shm
+data/*.db.tmp

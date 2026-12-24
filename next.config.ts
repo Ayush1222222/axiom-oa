@@ -34,7 +34,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   serverExternalPackages: ["node:sqlite"],
   outputFileTracingIncludes: {
-    "/**": ["./data/axiom-oa.db"],
+    "/**": ["./data/seed.db"],
+  },
+  // The local database holds accounts and sessions: keep it out of deploy bundles.
+  outputFileTracingExcludes: {
+    "/**": ["./data/axiom-oa.db*"],
   },
   images: {
     unoptimized: true,

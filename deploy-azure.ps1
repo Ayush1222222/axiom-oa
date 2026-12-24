@@ -65,7 +65,7 @@ az webapp config appsettings set `
 az webapp config set `
   --name $AppName `
   --resource-group $ResourceGroup `
-  --startup-file "mkdir -p /home/site/axiomoa-data && [ -f /home/site/axiomoa-data/axiom-oa.db ] || cp -n /home/site/wwwroot/data/axiom-oa.db /home/site/axiomoa-data/axiom-oa.db; npm run start" `
+  --startup-file "mkdir -p /home/site/axiomoa-data && [ -f /home/site/axiomoa-data/axiom-oa.db ] || cp -n /home/site/wwwroot/data/seed.db /home/site/axiomoa-data/axiom-oa.db; npm run start" `
   --output none
 
 Write-Host "7. Packaging deployment zip..." -ForegroundColor Cyan

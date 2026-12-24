@@ -8,7 +8,7 @@ import {
   SESSION_COOKIE,
   type AuthUser,
 } from "@/lib/auth";
-import { jsonError } from "@/lib/api-helpers";
+import { jsonError, signInUnavailable } from "@/lib/api-helpers";
 import {
   OTP_CHALLENGE_COOKIE,
   verifyOtpChallengeToken,
@@ -18,6 +18,9 @@ import {
 const MAX_ATTEMPTS = 5;
 
 export async function POST(req: NextRequest) {
+  const unavailable = signInUnavailable();
+  if (unavailable) return unavailable;
+
   const body = await req.json().catch(() => null);
   const email = String(body?.email || "").trim().toLowerCase();
   const code = String(body?.code || "").trim();

@@ -460,11 +460,6 @@ function LoginForm() {
               {loading ? "Signing in..." : "Sign In"}
               <ArrowRightOutlined />
             </button>
-
-            <div className="rounded-2xl border border-white/8 bg-white/[0.02] p-3 text-[11px] text-slate-400">
-              <div className="font-semibold text-slate-300">Studio Admin</div>
-              <div className="mt-0.5 font-mono">admin@axiomoa.dev / admin123</div>
-            </div>
           </form>
         )}
 
